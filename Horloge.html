@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Horloge Mondiale</title>
+  <style>
+    :root{
+      --accent:#7c3aed;
+      --accent2:#06b6d4;
+      --bg:#0b1120;
+      --glass: rgba(255,255,255,0.05);
+      --logo-size: 64px;
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    }
+
+    html, body {
+      height:100%;
+      margin:0;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(124,58,237,0.25), transparent 60%),
+        radial-gradient(circle at 80% 80%, rgba(6,182,212,0.2), transparent 60%),
+        linear-gradient(to bottom, #0b1120 0%, #1a1f36 100%);
+      color:#f3f4f6;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      overflow:hidden;
+    }
+
+    .logo {
+      position: fixed;
+      top: 18px;
+      left: 18px;
+      z-index: 9999;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:8px;
+      border-radius:12px;
+      background: var(--glass);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 6px 30px rgba(2,6,23,0.6), 0 0 18px rgba(124,58,237,0.06);
+      cursor: pointer;
+      transition: transform .18s ease, box-shadow .18s ease;
+    }
+    .logo img{
+      height: var(--logo-size);
+      width: auto;
+      display:block;
+      filter: drop-shadow(0 0 8px rgba(6,182,212,0.4));
+      transition: transform .2s ease, filter .2s ease;
+    }
+    .logo:hover img{
+      transform: scale(1.05);
+      filter: drop-shadow(0 0 14px rgba(124,58,237,0.6));
+    }
+
+    .clock-container {
+      background: var(--glass);
+      backdrop-filter: blur(10px);
+      padding: 24px;
+      border-radius: 20px;
+      text-align:center;
+      box-shadow: 0 6px 30px rgba(2,6,23,0.6);
+      max-width: 400px;
+    }
+    .time {
+      font-size: 2rem;
+      font-weight: bold;
+      margin-bottom: 12px;
+    }
+    input, select, button {
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: none;
+      margin: 4px 0;
+      background: rgba(255,255,255,0.1);
+      color: #fff;
+    }
+    button {
+      cursor: pointer;
+      background: var(--accent);
+      transition: background 0.2s ease;
+    }
+    button:hover {
+      background: var(--accent2);
+    }
+  </style>
+</head>
+<body>
+
+  <a href="./index.html" class="logo" id="logoLink">
+    <img src="./toolsbar.png" alt="Tools Bar">
+  </a>
+
+  <div class="clock-container">
+    <div class="time" id="clock">00:00:00</div>
+    
+    <input type="text" id="cityInput" placeholder="Nom de la ville ou UTC (ex: Paris, UTC+2)">
+    
+    <div id="resultTime" style="margin-top:12px; font-size:1.2rem;"></div>
+  </div>
+
+  <script>
+    // 20 plus grandes villes et leurs fuseaux
+    const timezones = {
+      "Tokyo":"Asia/Tokyo",
+      "Delhi":"Asia/Kolkata",
+      "Shanghai":"Asia/Shanghai",
+      "São Paulo":"America/Sao_Paulo",
+      "Mexico City":"America/Mexico_City",
+      "Le Caire":"Africa/Cairo",
+      "Mumbai":"Asia/Kolkata",
+      "Beijing":"Asia/Shanghai",
+      "Dhaka":"Asia/Dhaka",
+      "New York":"America/New_York",
+      "Karachi":"Asia/Karachi",
+      "Buenos Aires":"America/Argentina/Buenos_Aires",
+      "Istanbul":"Europe/Istanbul",
+      "Kolkata":"Asia/Kolkata",
+      "Manille":"Asia/Manila",
+      "Lagos":"Africa/Lagos",
+      "Rio de Janeiro":"America/Sao_Paulo",
+      "Tianjin":"Asia/Shanghai",
+      "Kinshasa":"Africa/Kinshasa",
+      "London":"Europe/London"
+    };
+
+    const clockElem = document.getElementById('clock');
+    const resultElem = document.getElementById('resultTime');
+    const cityInput = document.getElementById('cityInput');
+
+    function updateClock() {
+      const now = new Date();
+      const h = String(now.getHours()).padStart(2,'0');
+      const m = String(now.getMinutes()).padStart(2,'0');
+      const s = String(now.getSeconds()).padStart(2,'0');
+      clockElem.textContent = `${h}:${m}:${s}`;
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    function updateResult() {
+      const input = cityInput.value.trim();
+      if(!input) {
+        resultElem.textContent = '';
+        return;
+      }
+
+      let tz = null;
+      if(timezones[input]) {
+        tz = timezones[input];
+      } else if(/^UTC([+-]?\d+)?$/i.test(input)) {
+        const offset = parseInt(input.replace('UTC','')) || 0;
+        const now = new Date();
+        now.setUTCHours(now.getUTCHours() + offset);
+        const h = String(now.getHours()).padStart(2,'0');
+        const m = String(now.getMinutes()).padStart(2,'0');
+        const s = String(now.getSeconds()).padStart(2,'0');
+        resultElem.textContent = `${input}: ${h}:${m}:${s}`;
+        return;
+      } else {
+        resultElem.textContent = "Fuseau non trouvé";
+        return;
+      }
+
+      const now = new Date();
+      const options = {timeZone: tz, hour: '2-digit', minute:'2-digit', second:'2-digit', hour12:false};
+      const timeStr = now.toLocaleTimeString('fr-FR', options);
+      resultElem.textContent = `${input}: ${timeStr}`;
+    }
+
+    cityInput.addEventListener('input', updateResult);
+    setInterval(updateResult, 1000); // Mise à jour en direct
+  </script>
+
+</body>
+</html>
+		

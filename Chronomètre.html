@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Chronomètre</title>
+  <link rel="icon" type="image/jpg" href="chrono.jpg">
+  <style>
+    :root{
+      --accent:#7c3aed;
+      --accent2:#06b6d4;
+      --bg:#0b1120;
+      --glass: rgba(255,255,255,0.05);
+      --logo-size: 64px; /* logo légèrement plus petit */
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    }
+    *{box-sizing:border-box}
+    html,body{
+      height:100%;
+      margin:0;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(124,58,237,0.15), transparent 60%),
+        radial-gradient(circle at 80% 80%, rgba(6,182,212,0.1), transparent 60%),
+        var(--bg);
+      color:#f3f4f6;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      overflow:hidden;
+    }
+
+    /* === LOGO FIXE TOUJOURS AU-DESSUS === */
+    .logo {
+      position: fixed;
+      top: 18px;
+      left: 18px;
+      z-index: 9999;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:8px;
+      border-radius:12px;
+      background: var(--glass);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 6px 30px rgba(2,6,23,0.6), 0 0 18px rgba(124,58,237,0.06);
+      cursor: pointer;
+      transition: transform .18s ease, box-shadow .18s ease;
+    }
+    .logo img{
+      height: var(--logo-size);
+      width: auto;
+      display:block;
+      filter: drop-shadow(0 0 8px rgba(6,182,212,0.4));
+      transition: transform .2s ease, filter .2s ease;
+    }
+    .logo:hover img{
+      transform: scale(1.05);
+      filter: drop-shadow(0 0 14px rgba(124,58,237,0.6));
+    }
+
+    main{
+      height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+    }
+
+    /* === PANNEAU TOURS === */
+    .laps-container{
+      position: fixed;
+      left: 18px;
+      top: calc(18px + var(--logo-size) + 12px); /* s'arrête avant le logo */
+      bottom: 18px;
+      width: 260px;
+      background: var(--glass);
+      border-radius: 18px;
+      padding: 1rem 1rem 1rem 1.1rem;
+      box-shadow: 0 8px 30px rgba(2,6,23,0.6);
+      backdrop-filter: blur(10px) saturate(120%);
+      overflow-y:auto;
+      z-index: 900; /* sous le logo */
+    }
+    .laps-container::-webkit-scrollbar{ width:6px }
+    .laps-container::-webkit-scrollbar-thumb{
+      background: linear-gradient(180deg,var(--accent),var(--accent2));
+      border-radius:10px;
+    }
+
+    .laps-title{
+      font-weight:700;
+      margin:0 0 10px 0;
+      font-size:0.95rem;
+      color:#eef2ff;
+      letter-spacing:0.2px;
+      position: sticky;
+      top:0;
+      background: var(--glass);
+      padding-bottom:4px;
+      backdrop-filter: blur(10px);
+      z-index:10;
+    }
+    .laps-list{ display:flex; flex-direction:column; gap:8px; }
+
+    .lap{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      padding:10px 12px;
+      border-radius:10px;
+      background: rgba(255,255,255,0.05);
+      border:1px solid rgba(255,255,255,0.04);
+      color:#e6eef8;
+      font-weight:600;
+      transform: translateX(-12px);
+      opacity:0;
+      animation: lapIn .36s forwards;
+    }
+    @keyframes lapIn{ to { transform: translateX(0); opacity:1 } }
+    .lap .index{ color:var(--accent2); font-weight:800; }
+    .lap .time{
+      font-family: 'Roboto Mono', monospace;
+      font-weight:700;
+      color:#dbeafe;
+      font-size:0.95rem;
+    }
+
+    /* === CHRONO CENTRÉ === */
+    .chrono{
+      position:absolute;
+      top:50%;
+      left:50%;
+      transform:translate(-50%,-50%);
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      gap:18px;
+      z-index:800;
+    }
+
+    .dial{
+      width: 360px;
+      height: 360px;
+      border-radius:50%;
+      background:
+        radial-gradient(circle at 30% 30%, rgba(255,255,255,0.06), rgba(255,255,255,0.01) 30%),
+        linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      box-shadow: inset 0 -12px 30px rgba(0,0,0,0.35), 0 10px 40px rgba(0,0,0,0.6);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      position:relative;
+      transition: transform .2s ease;
+      cursor:pointer;
+    }
+    .dial:hover{ transform:scale(1.03) }
+
+    .hand{ position:absolute; left:50%; bottom:50%; transform-origin:50% 100%; border-radius:8px; }
+    .hand.hour{ width:10px; height:30%; background: linear-gradient(180deg,#fff,#ccc); }
+    .hand.min{ width:6px; height:40%; background: linear-gradient(180deg,var(--accent),var(--accent2)); }
+    .hand.sec{ width:3px; height:46%; background: var(--accent2); box-shadow:0 0 8px var(--accent2); }
+    .center-cap{ position:absolute; width:18px; height:18px; left:50%; top:50%; transform:translate(-50%,-50%); background:white; border-radius:50%; }
+
+    .display{
+      font-size:28px;
+      font-weight:800;
+      letter-spacing:1px;
+      color:#eef2ff;
+      background: rgba(255,255,255,0.02);
+      padding:10px 18px;
+      border-radius:14px;
+      border:1px solid rgba(255,255,255,0.03);
+      min-width:340px;
+      text-align:center;
+      font-family: 'Roboto Mono', monospace;
+    }
+
+    .controls{ display:flex; gap:12px; }
+    button{
+      padding:10px 14px;
+      border-radius:12px;
+      border:1px solid rgba(255,255,255,0.04);
+      background: rgba(255,255,255,0.02);
+      color:#f7fbff;
+      font-weight:700;
+      cursor:pointer;
+      transition: transform .12s ease, box-shadow .12s ease;
+    }
+    button.primary{
+      background: linear-gradient(90deg,var(--accent),var(--accent2));
+      box-shadow:0 10px 30px rgba(124,58,237,0.12);
+    }
+    button:hover{
+      transform: translateY(-1px);
+      box-shadow:0 0 12px rgba(124,58,237,0.4);
+    }
+
+    .running .dial{ animation: glow 2.6s infinite; }
+    @keyframes glow{
+      0%,100%{ box-shadow: inset 0 -12px 30px rgba(0,0,0,0.35), 0 10px 40px rgba(0,0,0,0.6); }
+      50%{ box-shadow: inset 0 -12px 30px rgba(0,0,0,0.45), 0 0 45px rgba(6,182,212,0.25); }
+    }
+
+    @media (max-width:820px){
+      :root{ --logo-size: 48px }
+      .laps-container{ display:none }
+      .dial{ width: 300px; height:300px }
+      .display{ min-width:260px; font-size:22px }
+    }
+  </style>
+</head>
+<body>
+  <a href="./index.html" class="logo" id="logoLink">
+    <img src="./toolsbar.png" alt="Tools Bar">
+  </a>
+
+  <main>
+    <aside class="laps-container" id="lapsContainer">
+      <div class="laps-title">Tours</div>
+      <div class="laps-list" id="lapsList"></div>
+    </aside>
+
+    <section class="chrono" id="chrono">
+      <div class="dial" id="dial">
+        <div class="hand hour" id="handHour"></div>
+        <div class="hand min" id="handMin"></div>
+        <div class="hand sec" id="handSec"></div>
+        <div class="center-cap"></div>
+      </div>
+      <div class="display" id="display">00.00.00.000</div>
+      <div class="controls">
+        <button id="btnStart" class="primary">Démarrer</button>
+        <button id="btnLap">Tour</button>
+        <button id="btnReset">Reset</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const logoLink = document.getElementById('logoLink');
+    logoLink.addEventListener('click', (e) => { e.preventDefault(); window.location.href='./index.html'; });
+
+    const btnStart=document.getElementById('btnStart');
+    const btnLap=document.getElementById('btnLap');
+    const btnReset=document.getElementById('btnReset');
+    const display=document.getElementById('display');
+    const lapsList=document.getElementById('lapsList');
+    const handHour=document.getElementById('handHour');
+    const handMin=document.getElementById('handMin');
+    const handSec=document.getElementById('handSec');
+    const chrono=document.getElementById('chrono');
+    const dial=document.getElementById('dial');
+
+    let startTime=0, elapsed=0, running=false, raf, laps=[];
+
+    const pad=(n,d=2)=>String(n).padStart(d,'0');
+    const format=(ms)=>{
+      const h=Math.floor(ms/3600000);
+      const m=Math.floor((ms%3600000)/60000);
+      const s=Math.floor((ms%60000)/1000);
+      const msP=Math.floor(ms%1000);
+      return `${pad(h)}.${pad(m)}.${pad(s)}.${pad(msP,3)}`;
+    };
+
+    function updateHands(ms){
+      const totalS=ms/1000;
+      const sec=totalS%60;
+      const min=(totalS/60)%60;
+      const hr=(totalS/3600)%12;
+      handSec.style.transform=`translate(-50%,0) rotate(${sec*6}deg)`;
+      handMin.style.transform=`translate(-50%,0) rotate(${min*6}deg)`;
+      handHour.style.transform=`translate(-50%,0) rotate(${hr*30}deg)`;
+    }
+
+    function render(){
+      const now=performance.now();
+      const diff=elapsed+(running?(now-startTime):0);
+      display.textContent=format(diff);
+      updateHands(diff);
+      raf=requestAnimationFrame(render);
+    }
+
+    function start(){
+      if(running)return;
+      running=true;
+      chrono.classList.add('running');
+      startTime=performance.now();
+      btnStart.textContent='Pause';
+      cancelAnimationFrame(raf);
+      raf=requestAnimationFrame(render);
+    }
+
+    function stop(){
+      if(!running)return;
+      running=false;
+      chrono.classList.remove('running');
+      elapsed+=performance.now()-startTime;
+      btnStart.textContent='Démarrer';
+      cancelAnimationFrame(raf);
+      display.textContent=format(elapsed);
+      updateHands(elapsed);
+    }
+
+    function reset(){
+      stop();
+      elapsed=0;
+      laps=[];
+      display.textContent='00.00.00.000';
+      updateHands(0);
+      renderLaps();
+    }
+
+    function addLap(){
+      const total=elapsed+(running?(performance.now()-startTime):0);
+      laps.unshift(total);
+      renderLaps();
+    }
+
+    function renderLaps(){
+      lapsList.innerHTML='';
+      laps.forEach((t,idx)=>{
+        const div=document.createElement('div');
+        div.className='lap';
+        div.innerHTML=`<div class="index">#${laps.length-idx}</div><div class="time">${format(t)}</div>`;
+        div.style.animationDelay=`${idx*0.04}s`;
+        lapsList.appendChild(div);
+      });
+    }
+
+    btnStart.addEventListener('click', ()=>running?stop():start());
+    btnLap.addEventListener('click', addLap);
+    btnReset.addEventListener('click', reset);
+    dial.addEventListener('click', ()=>running?stop():start());
+    document.addEventListener('keydown',(e)=>{
+      if(e.code==='Space'){ e.preventDefault(); running?stop():start(); }
+      if(e.code==='KeyL') addLap();
+      if(e.code==='KeyR') reset();
+    });
+
+    display.textContent='00.00.00.000';
+    updateHands(0);
+  </script>
+</body>
+</html>

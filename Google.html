@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Recherche</title>
+  <link rel="icon" type="image/png" href="Google.png">
+  <style>
+    :root{
+      --accent:#7c3aed;
+      --accent2:#06b6d4;
+      --bg:#0b1120;
+      --glass: rgba(255,255,255,0.05);
+      --logo-size: 64px;
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+      background: var(--bg);
+      color: #f3f4f6;
+      font-family: inherit;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* Logo fixe */
+    .logo {
+      position: fixed;
+      top: 18px;
+      left: 18px;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+      border-radius: 12px;
+      background: var(--glass);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 6px 30px rgba(2,6,23,0.6), 0 0 18px rgba(124,58,237,0.06);
+      cursor: pointer;
+      transition: transform .18s ease, box-shadow .18s ease;
+    }
+
+    .logo img {
+      height: var(--logo-size);
+      width: auto;
+      display: block;
+      filter: drop-shadow(0 0 8px rgba(6,182,212,0.4));
+      transition: transform .2s ease, filter .2s ease;
+    }
+
+    .logo:hover img {
+      transform: scale(1.05);
+      filter: drop-shadow(0 0 14px rgba(124,58,237,0.6));
+    }
+
+    /* Barre de recherche tout en haut */
+    .search-container {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 80%;
+      max-width: 800px;
+      display: flex;
+      gap: 10px;
+      z-index: 999;
+    }
+
+    .search-container input[type="text"] {
+      flex: 1;
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: none;
+      outline: none;
+      font-size: 18px;
+      background: var(--glass);
+      backdrop-filter: blur(10px);
+      color: #f3f4f6;
+      box-shadow: 0 6px 20px rgba(2,6,23,0.5);
+    }
+
+    .search-container button {
+      padding: 12px 20px;
+      border-radius: 12px;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      font-size: 18px;
+      cursor: pointer;
+      transition: background .2s ease;
+      box-shadow: 0 6px 20px rgba(2,6,23,0.5);
+    }
+
+    .search-container button:hover {
+      background: var(--accent2);
+    }
+
+    /* Iframe résultats */
+    #resultsFrame {
+      position: fixed;
+      top: 70px; /* juste en dessous de la barre de recherche */
+      left: 0;
+      width: 100%;
+      height: calc(100% - 70px);
+      border: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Logo cliquable -->
+  <a href="./index.html" class="logo">
+    <img src="./toolsbar.png" alt="Tools Bar">
+  </a>
+
+  <!-- Barre de recherche -->
+  <div class="search-container">
+    <input type="text" id="googleQuery" placeholder="Tape ta recherche Google...">
+    <button id="googleSearchBtn">Rechercher</button>
+  </div>
+
+  <!-- Iframe pour afficher les résultats -->
+  <iframe id="resultsFrame" src=""></iframe>
+
+  <script>
+    const input = document.getElementById('googleQuery');
+    const button = document.getElementById('googleSearchBtn');
+    const iframe = document.getElementById('resultsFrame');
+
+    button.addEventListener('click', () => {
+      const query = encodeURIComponent(input.value.trim());
+      if(query) {
+        // &igu=1 pour un rendu simplifié de Google dans iframe
+        iframe.src = `https://www.google.com/search?q=${query}&igu=1`;
+      }
+    });
+
+    input.addEventListener('keypress', (e) => {
+      if(e.key === 'Enter') button.click();
+    });
+  </script>
+
+</body>
+</html>

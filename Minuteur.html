@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Minuteur</title>
+  <link rel="icon" type="image/jpg" href="minuteur.jpg">
+
+<style>
+:root{
+  --accent:#7c3aed;
+  --accent2:#06b6d4;
+  --bg:#0b1120;
+  --glass: rgba(255,255,255,0.05);
+  --timer-size: 240px;
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin:0;
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(124,58,237,0.15), transparent 60%),
+    radial-gradient(circle at 80% 80%, rgba(6,182,212,0.1), transparent 60%),
+    var(--bg);
+  color:#fff;
+}
+
+.logo {
+  position: fixed;
+  top: 18px;
+  left: 18px;
+  padding: 8px;
+  border-radius: 12px;
+  background: var(--glass);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 6px 30px rgba(2,6,23,0.6), 0 0 18px rgba(124,58,237,0.06);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  transition: transform .2s;
+  z-index:10;
+}
+.logo img{
+  height: 64px;
+  filter: drop-shadow(0 0 8px rgba(6,182,212,0.4));
+}
+.logo:hover img{
+  transform: scale(1.05);
+  filter: drop-shadow(0 0 14px rgba(124,58,237,0.6));
+}
+
+/* Timer */
+.timer-container {
+  position: relative;
+  width: var(--timer-size);
+  height: var(--timer-size);
+  border-radius: 50%;
+  background: var(--glass);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 8px 40px rgba(2,6,23,0.6), 0 0 24px rgba(124,58,237,0.1);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  transition: transform 0.3s ease;
+}
+.timer-container.active { transform: scale(1.05); }
+
+.time {
+  font-size: 2.5rem;
+  font-weight:bold;
+}
+.label {
+  font-size:1rem;
+  color: rgba(255,255,255,0.6);
+  margin-top:5px;
+  text-align:center;
+}
+
+.progress-ring {
+  position:absolute;
+  top:0; left:0;
+  width:100%;
+  height:100%;
+  transform:rotate(-90deg);
+}
+.progress-ring circle {
+  fill:transparent;
+  stroke: var(--accent2);
+  stroke-width:10;
+  stroke-linecap:round;
+  transition: stroke-dashoffset 0.3s linear;
+}
+
+/* Controls */
+.controls {
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap;
+  justify-content:center;
+  margin-top:20px;
+}
+.controls input[type="number"]{
+  width:80px;
+  padding:8px;
+  border-radius:12px;
+  border:none;
+  outline:none;
+  background: rgba(255,255,255,0.08);
+  color:#fff;
+  text-align:center;
+  font-size:1rem;
+  backdrop-filter: blur(5px);
+}
+.controls input[type="number"]:focus{
+  background: rgba(255,255,255,0.15);
+}
+.controls button{
+  padding:8px 18px;
+  border-radius:12px;
+  border:none;
+  cursor:pointer;
+  font-weight:bold;
+  color:#fff;
+  background: var(--accent);
+  transition: 0.2s;
+}
+.controls button:hover{ background: var(--accent2); transform: scale(1.05); }
+.controls button:disabled{ opacity:0.5; cursor:not-allowed; }
+
+/* Confetti */
+canvas#confetti{
+  position: fixed;
+  top:0;
+  left:0;
+  pointer-events:none;
+  width:100%;
+  height:100%;
+  z-index:9999;
+}
+</style>
+</head>
+<body>
+
+<a href="./index.html" class="logo"><img src="./toolsbar.png" alt="Tools Bar"></a>
+
+<div class="timer-container" id="timerContainer">
+  <svg class="progress-ring" width="100%" height="100%">
+    <circle r="100" cx="120" cy="120" stroke-dasharray="628.32" stroke-dashoffset="628.32"/>
+  </svg>
+  <div class="time" id="time">00:00</div>
+  <div class="label">Temps restant</div>
+</div>
+
+<div class="controls">
+  <input type="number" id="minutesInput" placeholder="Minutes" min="0">
+  <input type="number" id="secondsInput" placeholder="Secondes" min="0" max="59">
+  <button id="startBtn">Démarrer</button>
+  <button id="pauseBtn" disabled>Pause</button>
+  <button id="resetBtn" disabled>Réinitialiser</button>
+</div>
+
+<canvas id="confetti"></canvas>
+
+<script>
+// Timer variables
+const circle = document.querySelector('.progress-ring circle');
+const timeDisplay = document.getElementById('time');
+const timerContainer = document.getElementById('timerContainer');
+const startBtn = document.getElementById('startBtn');
+const pauseBtn = document.getElementById('pauseBtn');
+const resetBtn = document.getElementById('resetBtn');
+const minutesInput = document.getElementById('minutesInput');
+const secondsInput = document.getElementById('secondsInput');
+
+const CIRCUMFERENCE = 2 * Math.PI * 100;
+circle.style.strokeDasharray = CIRCUMFERENCE;
+circle.style.strokeDashoffset = CIRCUMFERENCE;
+
+let totalTime = 0;
+let timeLeft = 0;
+let timerInterval = null;
+let isRunning = false;
+
+// Format time
+function formatTime(seconds){
+  const m = Math.floor(seconds/60).toString().padStart(2,'0');
+  const s = (seconds%60).toString().padStart(2,'0');
+  return `${m}:${s}`;
+}
+
+// Progress circle
+function setProgress(percent){
+  const offset = CIRCUMFERENCE - (percent/100)*CIRCUMFERENCE;
+  circle.style.strokeDashoffset = offset;
+}
+
+// Timer update
+function updateTimer(){
+  if(timeLeft <=0){
+    clearInterval(timerInterval);
+    isRunning=false;
+    timeDisplay.textContent="Terminé !";
+    setProgress(0);
+    timerContainer.classList.remove('active');
+    startBtn.disabled=false;
+    pauseBtn.disabled=true;
+    resetBtn.disabled=false;
+    launchConfetti();
+    return;
+  }
+  timeDisplay.textContent=formatTime(timeLeft);
+  setProgress((timeLeft/totalTime)*100);
+  timeLeft--;
+}
+
+// Start
+function startTimer(){
+  if(isRunning) return;
+
+  if(timeLeft <=0){
+    const mins = parseInt(minutesInput.value)||0;
+    const secs = parseInt(secondsInput.value)||0;
+    totalTime = timeLeft = mins*60 + secs;
+    if(totalTime <=0) return;
+    setProgress(100);
+  }
+
+  timerContainer.classList.add('active');
+  timerInterval = setInterval(updateTimer,1000);
+  isRunning=true;
+  startBtn.disabled=true;
+  pauseBtn.disabled=false;
+  resetBtn.disabled=false;
+}
+
+// Pause
+function pauseTimer(){
+  clearInterval(timerInterval);
+  isRunning=false;
+  timerContainer.classList.remove('active');
+  startBtn.disabled=false;
+  pauseBtn.disabled=true;
+}
+
+// Reset
+function resetTimer(){
+  clearInterval(timerInterval);
+  isRunning=false;
+  const mins = parseInt(minutesInput.value)||0;
+  const secs = parseInt(secondsInput.value)||0;
+  totalTime = timeLeft = mins*60 + secs;
+  timeDisplay.textContent = formatTime(timeLeft);
+  setProgress(timeLeft>0?100:0);
+  timerContainer.classList.remove('active');
+  startBtn.disabled=false;
+  pauseBtn.disabled=true;
+  resetBtn.disabled=true;
+}
+
+// Event listeners
+startBtn.addEventListener('click', startTimer);
+pauseBtn.addEventListener('click', pauseTimer);
+resetBtn.addEventListener('click', resetTimer);
+
+// Keyboard shortcuts
+document.addEventListener('keydown', e=>{
+  if(e.code==='Space'){ 
+    e.preventDefault();
+    isRunning?pauseTimer():startTimer();
+  }
+  if(e.code==='KeyR'){ 
+    resetTimer();
+  }
+});
+
+// Init
+timeDisplay.textContent="00:00";
+setProgress(0);
+
+// Confetti
+const confettiCanvas = document.getElementById('confetti');
+confettiCanvas.width = window.innerWidth;
+confettiCanvas.height = window.innerHeight;
+const ctx = confettiCanvas.getContext('2d');
+let confettis = [];
+let confettiActive = false;
+let confettiStartTime = 0;
+
+function launchConfetti(){
+  confettis=[];
+  confettiActive = true;
+  confettiStartTime = performance.now();
+  for(let i=0;i<150;i++){
+    confettis.push({
+      x: Math.random()*confettiCanvas.width,
+      y: Math.random()*confettiCanvas.height - confettiCanvas.height,
+      r: Math.random()*6+4,
+      d: Math.random()*150,
+      color:`hsl(${Math.random()*360},100%,50%)`,
+      tilt: Math.random()*10-10,
+      alpha:1
+    });
+  }
+  animateConfetti();
+}
+
+function drawConfetti(){
+  ctx.clearRect(0,0,confettiCanvas.width, confettiCanvas.height);
+  confettis.forEach(c=>{
+    ctx.globalAlpha = c.alpha;
+    ctx.beginPath();
+    ctx.lineWidth=c.r;
+    ctx.strokeStyle=c.color;
+    ctx.moveTo(c.x + c.tilt, c.y);
+    ctx.lineTo(c.x + c.tilt, c.y + c.r*2);
+    ctx.stroke();
+  });
+  ctx.globalAlpha = 1;
+}
+
+function animateConfetti(){
+  const now = performance.now();
+  const elapsed = now - confettiStartTime;
+  drawConfetti();
+  confettis.forEach(c=>{
+    c.y += 6 + c.d/50;
+    c.tilt += 0.5;
+    if(c.y>confettiCanvas.height){ c.y=-10; c.x=Math.random()*confettiCanvas.width; }
+    // transition alpha sur 2 secondes
+    c.alpha = Math.max(1 - elapsed/2000,0);
+  });
+  if(elapsed<2000){
+    requestAnimationFrame(animateConfetti);
+  } else {
+    ctx.clearRect(0,0,confettiCanvas.width, confettiCanvas.height);
+    confettiActive=false;
+  }
+}
+</script>
+</body>
+</html>

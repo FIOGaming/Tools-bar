@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chatbot</title>
+<link rel="icon" type="image/jpg" href="Chatbot.jpg">
+<style>
+:root{
+  --bg:#0b1120;
+  --card:#0b1220;
+  --muted:#9aa4b2;
+  --accent:#7c3aed;
+  --accent-2:#06b6d4;
+  --glass: rgba(255,255,255,0.05);
+  --radius:14px;
+  --gap:12px;
+  --trans:200ms;
+  color-scheme: dark;
+}
+*{box-sizing:border-box;}
+html,body{
+  height:100%;
+  margin:0;
+  font-family:Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(124,58,237,0.15), transparent 60%),
+    radial-gradient(circle at 80% 80%, rgba(6,182,212,0.1), transparent 60%),
+    var(--bg);
+  color:#e6eef6;
+  overflow:hidden;
+}
+
+/* LOGO FLOTTANT */
+.logo {
+  position: fixed;
+  top: 18px;
+  left: 18px;
+  z-index: 9999;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:8px;
+  border-radius:12px;
+  background: var(--glass);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 6px 30px rgba(2,6,23,0.6), 0 0 18px rgba(124,58,237,0.06);
+  cursor: pointer;
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+.logo img{
+  height: 64px;
+  width: auto;
+  display:block;
+  filter: drop-shadow(0 0 8px rgba(6,182,212,0.4));
+  transition: transform .2s ease, filter .2s ease;
+}
+.logo:hover img{
+  transform: scale(1.05);
+  filter: drop-shadow(0 0 14px rgba(124,58,237,0.6));
+}
+
+/* STRUCTURE PRINCIPALE */
+.app{
+  display:grid;
+  grid-template-columns:360px 1fr;
+  gap:20px;
+  height:100%;
+  padding:20px;
+  overflow:hidden;
+  padding-left:110px; /* ✅ espace ajouté entre logo et barre */
+}
+.panel{
+  background:var(--card);
+  border-radius:var(--radius);
+  padding:16px;
+  box-shadow:0 6px 20px rgba(2,6,23,0.6);
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+}
+.brand{display:flex;gap:12px;align-items:center;margin-bottom:14px;}
+.logo-mini{
+  width:44px;height:44px;border-radius:10px;
+  background:linear-gradient(135deg,var(--accent),var(--accent-2));
+  display:grid;place-items:center;
+  font-weight:700;color:#022c1e;
+}
+h1{font-size:16px;margin:0;}
+p.small{margin:6px 0 0;color:var(--muted);font-size:13px;}
+
+.shortcuts{display:grid;gap:8px;margin-bottom:14px;}
+.shortcut{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:10px;border-radius:10px;background:var(--glass);
+  cursor:pointer;transition:all var(--trans);
+}
+.shortcut:hover{transform:translateY(-4px);}
+
+.chat-list{
+  flex:1;overflow-y:auto;display:flex;flex-direction:column;
+  gap:6px;margin-top:6px;
+}
+.chat-item{
+  padding:8px;border-radius:10px;background:var(--glass);
+  cursor:pointer;transition:all var(--trans);
+  display:flex;justify-content:space-between;align-items:center;
+}
+.chat-item.active{
+  background:linear-gradient(90deg,var(--accent),var(--accent-2));
+  color:#042018;font-weight:600;
+}
+.chat-name{flex:1;margin-right:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.chat-item input{
+  width:100%;background:rgba(255,255,255,0.08);border:none;color:inherit;
+  font-weight:600;border-radius:6px;padding:2px 4px;
+}
+.chat-actions{display:flex;gap:6px;align-items:center;}
+.rename-btn,.delete-btn{opacity:0.7;cursor:pointer;font-size:14px;}
+.rename-btn:hover,.delete-btn:hover{opacity:1;}
+
+/* CHAT */
+.chat{
+  display:flex;flex-direction:column;height:100%;overflow:hidden;
+}
+.chat-header{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:14px 18px;border-bottom:1px solid rgba(255,255,255,0.03);
+  position:sticky;top:0;background:var(--card);z-index:10;
+}
+.status{display:flex;gap:10px;align-items:center;}
+.dot{width:10px;height:10px;border-radius:50%;}
+.dot.online{background:linear-gradient(180deg,#7ef6c4,#1dbf73);}
+
+.chat-body{
+  flex:1;padding:18px;overflow-y:auto;
+  display:flex;flex-direction:column;gap:12px;
+  background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent);
+  scrollbar-width:thin;
+}
+.chat-body::-webkit-scrollbar{width:8px;}
+.chat-body::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.08);border-radius:8px;}
+
+.msg{
+  max-width:74%;padding:12px;border-radius:12px;
+  font-size:14px;line-height:1.4;word-break:break-word;
+}
+.user{align-self:flex-end;background:linear-gradient(180deg,#2d1b4b,#06364f);}
+.bot{align-self:flex-start;background:linear-gradient(180deg,#071022,#0b2440);}
+
+.composer{
+  display:flex;gap:10px;padding:12px;border-top:1px solid rgba(255,255,255,0.03);
+  align-items:flex-end;background:var(--card);
+  flex-shrink:0;
+}
+textarea{
+  width:100%;
+  min-height:44px;
+  max-height:100px;
+  background:transparent;
+  border:1px dashed rgba(255,255,255,0.1);
+  border-radius:10px;
+  padding:10px;
+  color:inherit;
+  resize:none;
+  font-size:14px;
+  outline:none;
+}
+.btn{
+  background:linear-gradient(90deg,var(--accent),var(--accent-2));
+  border:none;color:#042018;padding:10px 14px;
+  border-radius:10px;font-weight:600;cursor:pointer;
+  flex-shrink:0;
+}
+</style>
+</head>
+<body>
+
+<!-- LOGO FLOTTANT CLIQUABLE -->
+<a href="./index.html" class="logo" title="Revenir à l’accueil">
+  <img src="./toolsbar.png" alt="Tools Bar">
+</a>
+
+<div class="app">
+  <aside class="panel">
+    <div class="brand">
+      <div class="logo-mini">AI</div>
+      <div>
+        <h1>Assistant local</h1>
+        <p class="small">Assistant rapide et hors-ligne.</p>
+      </div>
+    </div>
+    <div class="shortcuts">
+      <div class="shortcut" id="new-chat">➕ Nouvelle conversation (N)</div>
+      <div class="shortcut" id="save-chat">💾 Sauvegarder (S)</div>
+      <div class="shortcut" id="clear-chat">🧹 Vider (R)</div>
+    </div>
+    <div class="chat-list" id="chat-list"></div>
+  </aside>
+
+  <main class="panel chat">
+    <div class="chat-header">
+      <div>
+        <strong>Assistant</strong>
+        <div class="meta small">Dépannage, commandes, tutoriels, astuces...</div>
+      </div>
+      <div class="status"><div class="dot online"></div> En ligne</div>
+    </div>
+    <div class="chat-body" id="chat-body" aria-live="polite"></div>
+    <div class="composer">
+      <textarea id="input" placeholder="Écris un message..." aria-label="Message"></textarea>
+      <button class="btn" id="send">Envoyer</button>
+    </div>
+  </main>
+</div>
+
+<script>
+const qs = s => document.querySelector(s);
+const chatBody = qs('#chat-body');
+const inputEl = qs('#input');
+const sendBtn = qs('#send');
+const chatListEl = qs('#chat-list');
+
+let chats = JSON.parse(localStorage.getItem('all_chats') || '{}');
+let currentChat = null;
+
+function saveChats(){ localStorage.setItem('all_chats', JSON.stringify(chats)); }
+
+function renderChatList(){
+  chatListEl.innerHTML = '';
+  Object.keys(chats).forEach(id => {
+    const div = document.createElement('div');
+    div.className = 'chat-item' + (id === currentChat ? ' active' : '');
+    const nameDiv = document.createElement('div');
+    nameDiv.className = 'chat-name';
+    nameDiv.textContent = id;
+    nameDiv.title = id;
+    nameDiv.ondblclick = () => editChatName(div, id);
+    const actions = document.createElement('div');
+    actions.className = 'chat-actions';
+    const rename = document.createElement('span'); rename.textContent='✏️'; rename.className='rename-btn'; rename.onclick = e => {e.stopPropagation(); editChatName(div,id);}
+    const del = document.createElement('span'); del.textContent='🗑️'; del.className='delete-btn'; del.onclick = e => {e.stopPropagation(); deleteChat(id);}
+    actions.appendChild(rename); actions.appendChild(del);
+    div.appendChild(nameDiv); div.appendChild(actions);
+    div.onclick = () => switchChat(id);
+    chatListEl.appendChild(div);
+  });
+}
+
+function editChatName(containerDiv, oldId){
+  const nameDiv = containerDiv.querySelector('.chat-name');
+  const input = document.createElement('input');
+  input.value = oldId;
+  nameDiv.replaceWith(input);
+  input.focus(); input.select();
+  function finish(){
+    const newName = input.value.trim() || oldId;
+    if(newName === oldId){ renderChatList(); return; }
+    if(chats[newName]){ alert('Ce nom existe déjà.'); renderChatList(); return; }
+    const newChats = {};
+    Object.keys(chats).forEach(k=>{ if(k===oldId) newChats[newName]=chats[k]; else newChats[k]=chats[k];});
+    chats = newChats;
+    if(currentChat===oldId) currentChat=newName;
+    saveChats(); renderChatList();
+  }
+  input.onblur=finish;
+  input.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); input.blur(); } if(e.key==='Escape'){ renderChatList(); } };
+}
+
+function deleteChat(id){
+  if(!confirm(`Supprimer la conversation "${id}" ?`)) return;
+  const newChats = {};
+  Object.keys(chats).forEach(k=>{if(k!==id)newChats[k]=chats[k];});
+  chats=newChats;
+  const keys=Object.keys(chats);
+  if(keys.length===0){ createInitialChat(); } else { currentChat=keys[0]; switchChat(currentChat);}
+  renderChatList(); saveChats();
+}
+
+function switchChat(id){
+  currentChat=id; renderChatList(); chatBody.innerHTML='';
+  const messages=chats[id]||[];
+  messages.forEach(m=>appendMessageToDOM(m.role,m.text));
+  chatBody.scrollTop=chatBody.scrollHeight;
+}
+
+function appendMessageToDOM(role,text){
+  const el=document.createElement('div');
+  el.className='msg '+(role==='user'?'user':'bot');
+  el.innerHTML=text.replace(/\n/g,'<br>');
+  chatBody.appendChild(el);
+  chatBody.scrollTop=chatBody.scrollHeight;
+}
+
+function appendAndSave(role,text){
+  appendMessageToDOM(role,text);
+  if(!currentChat){ createInitialChat(); }
+  chats[currentChat].push({role,text});
+  saveChats();
+}
+
+function assistantReply(txt){
+  const t=txt.toLowerCase();
+  const baseRules=[
+    {k:/bonjour|salut|hey|coucou/, r:["Salut 👋","Bonjour !","Hey !"]},
+    {k:/merci|thanks/, r:["Avec plaisir 😊","Content d'aider !","Mais derien 😊"]},
+	{k:/chronomètre/, r:["Le chronomètre, c'est le premier outil de la Tools bar... Tu peux le retrouver dans le menu..."]},
+	{k:/minuteur/, r:["C'est le deuxième outil présent dans la Tools bar... Il est dispo sur le menu"]},
+	{k:/convertisseur|convertir/, r:["Pour convertir n'imorte quelle valeur, tu peux utiliser le troisième outil de la Tools bar : le convertisseur universel, disponible sur le menu"]},
+	{k:/traducteur|traduire|langue/, r:["Pour traduire en différentes langues, utilise le traducteur, le quatrième outil de la Tools bar"]},
+	{k:/recherche|rechercher|google/, r:["pour effectuer une recherche rapidement sur Google, tu peux utiliser le cinquième outil de a Tools bar... En allant sur le menu"]},
+	{k:/sécurité|mot de passe|code|mdp/, r:["Si tu veux un mot de passe sécurisé, rend toi sur le sixième outil de la Tools bar, il permet de tester et vérifier ton mot de passe."]},
+	{k:/URL|url|web/, r:["Si tu souhaite ouvrir un site web avec son URL (Ex : https://site.fr), tu peux utiliser le septième outil de la Tools bar... Il te permet d'ouvrir une URL rapidement... (Pour des raisons de sécurité, des sites avec de fortes sécurités, comme youtube.com, n'autorise pas la connexion."]},
+	{k:/clicker|vitesse de clic|clic par secondes/, r:["Pour tester ton nombre de clic par seconde, la Tools bar propose un Clic Test, qui te permet de voir ton nombre de clic par secondes (le record du monde est  15.40 CPS (Clics Par Seconde)."]},
+	{k:/Chatbot/, r:["Le Chatbot, c'est moi. Tu peux me demander des informations concernant la Tools bar, je te répondrai."]},
+	{k:/robot|intelligence artifiel/, r:["Moi, je ne suis pas exactement une intelligence artificielle. Je suis codé pour t'aider, mais n'ai pas la possibilité de créer un réponse de tout pièce..."]},
+	{k:/site|Tools bar/, r:["Tools bar est un super site web, qui permet de condenser tout les outils les plus utiles en un seul et unique site. "]},
+	{k:/FIOGaming|fiogaming/, r:["FIOGaming, c'est le développeur de Tools bar... C'est surement un des meilleurs développeur de son âge..."]},
+	{k:/Benjamin|benjamin/, r:["Benjamin, c'est toi, tu m'avais demander un easter egg sale connard, je t'en ai mis un."]},
+	{k:/./, r:[""]},
+	{k:/./, r:[""]},
+	{k:/./, r:[""]},
+
+  ];
+  const matches=baseRules.filter(r=>r.k.test(t)).map(r=>r.r[Math.floor(Math.random()*r.r.length)]);
+  return matches[0] || "Je suis prêt à t’aider 👍";
+}
+
+function send(){
+  const text=inputEl.value.trim(); if(!text) return;
+  appendAndSave('user',text);
+  inputEl.value='';
+  inputEl.focus();
+  setTimeout(()=>{ appendAndSave('bot',assistantReply(text)); },300);
+}
+
+function makeUniqueName(base){
+  const existing=new Set(Object.keys(chats));
+  if(!existing.has(base)) return base;
+  let i=2; while(existing.has(`${base} ${i}`)) i++; return `${base} ${i}`;
+}
+
+function createInitialChat(){
+  const id=makeUniqueName('Conversation 1'); chats[id]=[];
+  currentChat=id;
+  chats[id].push({role:'bot',text:'Nouvelle conversation démarrée ! Dis-moi ce dont tu as besoin.'});
+  saveChats(); renderChatList(); switchChat(currentChat);
+}
+
+qs('#new-chat').onclick=()=>{ const base='Conversation'; const name=makeUniqueName(base+' '+(Object.keys(chats).length+1)); chats[name]=[]; currentChat=name; chats[name].push({role:'bot',text:'Nouvelle conversation démarrée !'}); saveChats(); renderChatList(); switchChat(currentChat); };
+qs('#save-chat').onclick=()=>{ if(!currentChat) return alert('Aucune conversation sélectionnée.'); const a=document.createElement('a'); a.href='data:application/json,'+encodeURIComponent(JSON.stringify(chats[currentChat],null,2)); a.download=currentChat+'.json'; a.click(); };
+qs('#clear-chat').onclick=()=>{ if(!currentChat) return; if(!confirm('Vider l’historique de ce chat ?')) return; chats[currentChat]=[]; chats[currentChat].push({role:'bot',text:'Conversation vidée. Écris quelque chose pour commencer.'}); saveChats(); switchChat(currentChat); };
+
+document.addEventListener('keydown',e=>{
+  const active=document.activeElement;
+  if(active && (active.tagName==='INPUT' || active.tagName==='TEXTAREA')) return;
+  if(e.key.toLowerCase()==='n') qs('#new-chat').click();
+  if(e.key.toLowerCase()==='s') qs('#save-chat').click();
+  if(e.key.toLowerCase()==='r') qs('#clear-chat').click();
+});
+
+sendBtn.onclick=send;
+inputEl.addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); send(); } });
+
+(function init(){
+  const keys=Object.keys(chats);
+  if(keys.length===0) createInitialChat(); else { currentChat=keys[0]; renderChatList(); switchChat(currentChat); }
+})();
+</script>
+</body>
+</html>

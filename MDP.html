@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Vérificateur de mot de passe avancé</title>
+<link rel="icon" type="image/jpg" href="MDP.jpg"> 
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --accent:#7c3aed;
+    --accent2:#06b6d4;
+    --bg:#0b1120;
+    --glass: rgba(255,255,255,0.06);
+    --card: rgba(255,255,255,0.03);
+    --good: #34d399;
+    --warn: #f59e0b;
+    --bad: #f43f5e;
+    --logo-size: 64px;
+    --glass-border: rgba(255,255,255,0.04);
+  }
+  *{box-sizing:border-box}
+  html,body{
+    height:100%;
+    margin:0;
+    font-family: 'Inter', system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    background:
+      radial-gradient(circle at 20% 20%, rgba(124,58,237,0.12), transparent 50%),
+      radial-gradient(circle at 80% 80%, rgba(6,182,212,0.08), transparent 50%),
+      var(--bg);
+    color: #e6eef8;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:28px;
+  }
+  .logo {
+    position: fixed;
+    top: 18px;
+    left: 18px;
+    z-index: 9999;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:8px;
+    border-radius:12px;
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 10px 30px rgba(2,6,23,0.6), 0 0 18px rgba(124,58,237,0.04);
+  }
+  .logo img{ height:var(--logo-size); width:auto; display:block; filter: drop-shadow(0 0 8px rgba(6,182,212,0.25)); }
+  .card {
+    width: 980px;
+    max-width: 100%;
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border-radius: 14px;
+    padding: 26px;
+    display:grid;
+    grid-template-columns: 1fr 360px;
+    gap:20px;
+    border: 1px solid var(--glass-border);
+    box-shadow: 0 12px 40px rgba(2,6,23,0.6);
+  }
+  .left { display:flex; flex-direction:column; gap:14px; }
+  h1{ margin:0; font-size:20px; letter-spacing: -0.2px; }
+  p.lead{ margin:0; color: rgba(230,238,248,0.8); font-size:13px }
+  .input-row { display:flex; gap:8px; align-items:center; margin-top:8px; }
+  .field { position: relative; flex:1; }
+  input[type="password"], input[type="text"]{
+    width:100%;
+    padding:12px 44px 12px 14px;
+    border-radius:10px;
+    border:1px solid rgba(255,255,255,0.03);
+    background: var(--card);
+    color: #eaf4ff;
+    font-size:16px;
+    outline:none;
+  }
+  .eye-btn {
+    position:absolute;
+    right:8px;
+    top:50%;
+    transform: translateY(-50%);
+    background:transparent;
+    border:none;
+    color: rgba(230,238,248,0.9);
+    cursor:pointer;
+    padding:6px;
+    border-radius:8px;
+  }
+  .eye-btn:hover { background: rgba(255,255,255,0.02) }
+  .btn {
+    padding:10px 14px;
+    border-radius:10px;
+    border: none;
+    cursor:pointer;
+    background: linear-gradient(90deg,var(--accent),var(--accent2));
+    color:white;
+    font-weight:600;
+  }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(6,182,212,0.08) }
+  .meter { margin-top:12px; }
+  .meter-bar { height:14px; background: rgba(255,255,255,0.03); border-radius:10px; overflow:hidden; border: 1px solid rgba(255,255,255,0.02); }
+  .meter-fill { height:100%; width:0%; background: linear-gradient(90deg,var(--bad),var(--warn),var(--good)); transition: width .6s, box-shadow .3s ease; }
+  .score-label { margin-top:8px; font-weight:600; display:flex; justify-content:space-between; gap:10px; align-items:center; }
+  .advice { margin-top:12px; background: rgba(255,255,255,0.02); border-radius:10px; padding:12px; font-size:13px; color: #dff0ff; line-height:1.45; }
+  .advice .line { display:flex; gap:8px; align-items:center; margin-bottom:8px; }
+  .dot { width:10px; height:10px; border-radius:50%; display:inline-block }
+  .ok { background: var(--good) }
+  .bad-dot { background: var(--bad) }
+  .warn-dot { background: var(--warn) }
+  .muted { color: rgba(230,238,248,0.7); font-weight:500 }
+  .right { background: linear-gradient(180deg, rgba(255,255,255,0.02), transparent); border-radius:10px; padding:18px; display:flex; flex-direction:column; gap:12px; }
+  .stat { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px; border-radius:8px; background: rgba(255,255,255,0.01); border: 1px solid rgba(255,255,255,0.02); }
+  .stat strong{ font-size:14px }
+  .time { font-weight:700; color: #eaf4ff; }
+  .small { font-size:12px; color: rgba(230,238,248,0.75) }
+  @media (max-width:900px){ .card { grid-template-columns: 1fr; padding:18px; } .right { order:2; } }
+</style>
+</head>
+<body>
+
+<a href="./index.html" class="logo" title="Retour">
+  <img src="./toolsbar.png" alt="Tools Bar">
+</a>
+
+<div class="card">
+  <div class="left">
+    <h1>Vérificateur de mot de passe</h1>
+    <p class="lead">Teste la sécurité de ton mot de passe — conseils, score, et temps estimé pour le craquer.</p>
+    <div class="input-row">
+      <div class="field">
+        <input id="password" type="password" placeholder="Entrez le mot de passe">
+        <button class="eye-btn" id="toggleEye" title="Afficher / masquer le mot de passe">👁️</button>
+      </div>
+      <button class="btn" id="analyzeBtn">Analyser</button>
+    </div>
+    <div class="meter">
+      <div class="meter-bar">
+        <div class="meter-fill" id="meterFill"></div>
+      </div>
+      <div class="score-label">
+        <div id="scoreText">Sécurité : —</div>
+        <div id="entropyText" class="small">Entropie : — bits</div>
+      </div>
+    </div>
+    <div class="advice" id="adviceBox">
+      <div class="line"><span class="dot warn-dot"></span><div><strong>Conseils :</strong></div></div>
+      <div id="adviceList" class="muted">Saisissez un mot de passe et cliquez sur "Analyser".</div>
+    </div>
+  </div>
+
+  <div class="right">
+    <div class="stat">
+      <div class="small">Attaque de hacker (100 essais/s)</div>
+      <div class="time" id="timeOnline">—</div>
+    </div>
+    <div class="stat">
+      <div class="small">Attaque botnet/GPU (10 000 000 essais/s)</div>
+      <div class="time" id="timeGPU">—</div>
+    </div>
+    <div class="stat">
+      <div class="small">Attaque de l'ordinateur le plus puissant du monde (10 000 000 000 essais/s)</div>
+      <div class="time" id="timeOffline">—</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const pwdEl = document.getElementById('password');
+const analyzeBtn = document.getElementById('analyzeBtn');
+const meterFill = document.getElementById('meterFill');
+const scoreText = document.getElementById('scoreText');
+const entropyText = document.getElementById('entropyText');
+const adviceList = document.getElementById('adviceList');
+const timeOnline = document.getElementById('timeOnline');
+const timeGPU = document.getElementById('timeGPU');
+const timeOffline = document.getElementById('timeOffline');
+const toggleEye = document.getElementById('toggleEye');
+
+const commonPasswords = ["123456","password","123456789","12345678","12345","qwerty","abc123","111111","iloveyou","admin"];
+
+function analyzePassword(pwd){
+  const info = {
+    length: pwd.length,
+    hasLower: /[a-z]/.test(pwd),
+    hasUpper: /[A-Z]/.test(pwd),
+    hasDigit: /[0-9]/.test(pwd),
+    hasSymbol: /[^A-Za-z0-9]/.test(pwd),
+    repeats: /(.)\1\1/.test(pwd),
+    sequences: /(0123|1234|abcd|qwer)/i.test(pwd),
+    common: commonPasswords.includes(pwd.toLowerCase())
+  };
+  let pool = 0;
+  if(info.hasLower) pool += 26;
+  if(info.hasUpper) pool += 26;
+  if(info.hasDigit) pool += 10;
+  if(info.hasSymbol) pool += 32;
+  info.pool = pool || 1;
+  return info;
+}
+
+function computeEntropy(pool,length){ return length*Math.log2(pool||1); }
+
+function formatDuration(sec){
+  if(!isFinite(sec)||sec<=0) return "Instantané";
+  if(sec>1e12){ // très grand temps, notation scientifique
+    let exponent = Math.floor(Math.log10(sec));
+    let mantissa = sec / Math.pow(10, exponent);
+    return mantissa.toFixed(2)+"×10^"+exponent+" s";
+  }
+  const units=[{s:31536000,l:"an(s)"},{s:86400,l:"j"},{s:3600,l:"h"},{s:60,l:"m"},{s:1,l:"s"}];
+  let remain=sec; const parts=[];
+  for(const u of units){ const v=Math.floor(remain/u.s); if(v>0){parts.push(v+" "+u.l); remain-=v*u.s;} if(parts.length>=2) break;}
+  return parts.join(" ");
+}
+
+function estimateTimes(entropy){
+  const possibilities=Math.pow(2,entropy);
+  const avg=possibilities/2;
+  return {online:avg/100,gpu:avg/1e7,offline:avg/1e10};
+}
+
+function scoreFromEntropy(info,entropy){
+  let score=Math.min(100,Math.round(entropy/80*100));
+  if(info.length<8) score=Math.min(score,20);
+  if(info.common) score=Math.min(score,10);
+  if(info.repeats) score=Math.max(0,score-18);
+  if(info.sequences) score=Math.max(0,score-12);
+  if(info.length>=16) score=Math.max(score,85);
+  if(info.length>=20) score=100;
+  return score;
+}
+
+function analyze(){
+  const pwd=pwdEl.value||"";
+  const info=analyzePassword(pwd);
+  const entropy=computeEntropy(info.pool,info.length)*(info.repeats?0.88:1)*(info.sequences?0.9:1);
+  const score=scoreFromEntropy(info,entropy);
+  meterFill.style.width=score+"%";
+  scoreText.textContent=`Sécurité : ${score}%`;
+  entropyText.textContent=`Entropie : ${Math.round(entropy)} bits`;
+
+  let adv=[];
+  adv.push(info.common?{t:"Mot de passe trop courant",ok:false}:{t:"Mot de passe pas courant",ok:true});
+  adv.push(info.length<12?{t:"Ajouter plus de caractères",ok:false}:{t:"Longueur OK",ok:true});
+  adv.push(!info.hasUpper?{t:"Ajouter majuscules",ok:false}:{t:"Majuscules OK",ok:true});
+  adv.push(!info.hasLower?{t:"Ajouter minuscules",ok:false}:{t:"Minuscules OK",ok:true});
+  adv.push(!info.hasDigit?{t:"Ajouter chiffres",ok:false}:{t:"Chiffres OK",ok:true});
+  adv.push(!info.hasSymbol?{t:"Ajouter symboles",ok:false}:{t:"Symboles OK",ok:true});
+  adv.push(info.repeats?{t:"Éviter répétitions",ok:false}:{t:"Répétitions OK",ok:true});
+  adv.push(info.sequences?{t:"Éviter séquences",ok:false}:{t:"Séquences OK",ok:true});
+
+  adviceList.innerHTML="";
+  adv.forEach(a=>{
+    const div=document.createElement('div'); div.className='line';
+    const dot=document.createElement('span'); dot.className='dot '+(a.ok?'ok':'bad-dot');
+    const txt=document.createElement('div'); txt.textContent=a.t;
+    div.appendChild(dot); div.appendChild(txt); adviceList.appendChild(div);
+  });
+
+  const times=estimateTimes(entropy);
+  timeOnline.textContent=formatDuration(times.online);
+  timeGPU.textContent=formatDuration(times.gpu);
+  timeOffline.textContent=formatDuration(times.offline);
+}
+
+analyzeBtn.addEventListener('click',analyze);
+pwdEl.addEventListener('keypress',e=>{if(e.key==='Enter') analyze();});
+toggleEye.addEventListener('click',()=>{pwdEl.type=pwdEl.type==='password'?'text':'password';});
+</script>
+</body>
+</html>

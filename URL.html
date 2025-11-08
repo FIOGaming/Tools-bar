@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Ouverture d'URL</title>
+<link rel="icon" type="image/jpeg" href="URL.jpeg">
+<style>
+:root{
+  --accent:#7c3aed;
+  --accent2:#06b6d4;
+  --bg:#0b1120;
+  --glass: rgba(255,255,255,0.05);
+  --txt:#f3f4f6;
+  --danger:#ff6b6b;
+  --ok:#34d399;
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Arial;
+}
+html, body{
+  height:100%; margin:0; background: var(--bg); color: var(--txt);
+  display:flex; flex-direction:column; -webkit-font-smoothing:antialiased;
+}
+.header {
+  display:flex; align-items:center; gap:12px; padding:18px 20px;
+  background: var(--glass); backdrop-filter: blur(10px);
+  border-bottom:1px solid rgba(255,255,255,0.03);
+}
+.logo {
+  display:flex; align-items:center; justify-content:center; padding:8px;
+  border-radius:12px; background: var(--glass); cursor:pointer;
+  transition: transform .18s ease, box-shadow .18s ease;
+  flex-shrink:0;
+}
+.logo img{ height:64px; width:auto; display:block; filter: drop-shadow(0 0 8px rgba(6,182,212,0.4)); transition: transform .2s ease, filter .2s ease; }
+.logo:hover img{ transform: scale(1.05); filter: drop-shadow(0 0 14px rgba(124,58,237,0.6)); }
+
+#urlInput {
+  flex:1; padding:12px 14px; border-radius:10px; border:1px solid rgba(255,255,255,0.03);
+  background: rgba(255,255,255,0.02); color: var(--txt); font-size:16px; outline:none;
+}
+#openBtn {
+  padding:12px 18px; border-radius:10px; border:none; cursor:pointer; font-weight:600;
+  background: linear-gradient(90deg,var(--accent),var(--accent2)); color:white;
+  margin-left:6px;
+}
+.status{
+  padding:10px 20px; font-size:14px; background: var(--glass); border-bottom:1px solid rgba(255,255,255,0.03);
+}
+.status.ok{ color: var(--ok);}
+.status.err{ color: var(--danger);}
+iframe{
+  flex:1; width:100%; border:none; background:white;
+}
+body > iframe {
+  flex-grow:1;
+  height:calc(100vh - 92px); /* ajuste pour header + status */
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <a href="./index.html" class="logo" id="logoLink">
+    <img src="./toolsbar.png" alt="Tools Bar">
+  </a>
+  <input type="url" id="urlInput" placeholder="Entrez une URL et appuyez sur Enter, ex: https://example.com">
+  <button id="openBtn">Ouvrir</button>
+</div>
+<div class="status" id="status">Aucune URL chargée.</div>
+<iframe id="iframeDisplay"></iframe>
+
+<script>
+const input = document.getElementById('urlInput');
+const btn = document.getElementById('openBtn');
+const iframe = document.getElementById('iframeDisplay');
+const status = document.getElementById('status');
+
+function loadURL(){
+  let url = input.value.trim();
+  if(!url){
+    status.textContent = "Veuillez entrer une URL valide.";
+    status.className = "status err";
+    return;
+  }
+  if(!/^https?:\/\//i.test(url)) url = "https://" + url;
+
+  iframe.src = url;
+  status.textContent = "Chargement de l'URL...";
+  status.className = "status";
+
+  setTimeout(()=>{
+    try{
+      const doc = iframe.contentDocument || iframe.contentWindow.document;
+      if(!doc || doc.body.innerHTML.length === 0){
+        status.textContent = "Impossible d'afficher cette URL. Elle peut bloquer l'affichage.";
+        status.className = "status err";
+      } else{
+        status.textContent = "URL chargée avec succès.";
+        status.className = "status ok";
+      }
+    } catch(e){
+      status.textContent = "Impossible d'afficher cette URL. Elle peut bloquer l'affichage.";
+      status.className = "status err";
+    }
+  },1000);
+}
+
+btn.addEventListener('click', loadURL);
+input.addEventListener('keypress', e=>{
+  if(e.key==='Enter') loadURL();
+});
+</script>
+
+</body>
+</html>

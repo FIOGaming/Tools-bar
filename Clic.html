@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Clic Test</title>
+  <link rel="icon" type="image/png" href="chrono.png">
+  <style>
+    :root {
+      --accent: #7c3aed;
+      --accent2: #06b6d4;
+      --bg: #0b1120;
+      --glass: rgba(255, 255, 255, 0.05);
+      --logo-size: 64px;
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(124,58,237,0.15), transparent 60%),
+        radial-gradient(circle at 80% 80%, rgba(6,182,212,0.1), transparent 60%),
+        var(--bg);
+      color: #f3f4f6;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-direction: column;
+      overflow: hidden;
+      text-align: center;
+    }
+
+    /* Logo fixe */
+    .logo {
+      position: fixed;
+      top: 18px;
+      left: 18px;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+      border-radius: 12px;
+      background: var(--glass);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 6px 30px rgba(2,6,23,0.6), 0 0 18px rgba(124,58,237,0.06);
+      cursor: pointer;
+      transition: transform .18s ease, box-shadow .18s ease;
+    }
+    .logo img {
+      height: var(--logo-size);
+      width: auto;
+      filter: drop-shadow(0 0 8px rgba(6,182,212,0.4));
+      transition: transform .2s ease, filter .2s ease;
+    }
+    .logo:hover img {
+      transform: scale(1.05);
+      filter: drop-shadow(0 0 14px rgba(124,58,237,0.6));
+    }
+
+    /* Conteneur principal */
+    .container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: var(--glass);
+      backdrop-filter: blur(12px);
+      border-radius: 20px;
+      padding: 40px 60px;
+      box-shadow: 0 0 30px rgba(2,6,23,0.4);
+      transition: all 0.2s ease;
+    }
+
+    h1 {
+      color: var(--accent2);
+      margin-bottom: 10px;
+    }
+
+    #clickArea {
+      margin-top: 20px;
+      background: var(--accent);
+      color: white;
+      font-size: 24px;
+      border: none;
+      padding: 60px 100px;
+      border-radius: 20px;
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.2s ease;
+      user-select: none;
+    }
+
+    #clickArea:active {
+      transform: scale(0.97);
+      background: var(--accent2);
+    }
+
+    .stats {
+      margin-top: 25px;
+      font-size: 18px;
+    }
+
+    #timer {
+      color: var(--accent2);
+      font-weight: bold;
+    }
+
+    #result {
+      color: #a5b4fc;
+      font-size: 20px;
+      margin-top: 12px;
+    }
+
+    .restart {
+      margin-top: 25px;
+      background: var(--accent2);
+      color: white;
+      border: none;
+      padding: 10px 24px;
+      border-radius: 12px;
+      font-size: 16px;
+      cursor: pointer;
+      display: none;
+      transition: all 0.2s ease;
+    }
+
+    .restart:hover {
+      background: var(--accent);
+      transform: scale(1.05);
+    }
+
+  </style>
+</head>
+<body>
+
+  <!-- Logo cliquable -->
+  <a href="./index.html" class="logo">
+    <img src="./toolsbar.png" alt="Tools Bar">
+  </a>
+
+  <div class="container">
+    <h1>💥 Test de Clics par Seconde</h1>
+    <p>Appuie sur le bouton le plus vite possible pendant <b>5 secondes</b> !</p>
+
+    <button id="clickArea">Clique ici pour commencer</button>
+
+    <div class="stats">
+      ⏱ Temps restant : <span id="timer">5.0</span> s<br>
+      🖱 Nombre de clics : <span id="clicks">0</span>
+    </div>
+
+    <div id="result"></div>
+
+    <button class="restart" id="restartBtn">Rejouer</button>
+  </div>
+
+  <script>
+    const clickArea = document.getElementById('clickArea');
+    const timerEl = document.getElementById('timer');
+    const clicksEl = document.getElementById('clicks');
+    const resultEl = document.getElementById('result');
+    const restartBtn = document.getElementById('restartBtn');
+
+    let clicks = 0;
+    let timeLeft = 5;
+    let timer = null;
+    let running = false;
+
+    clickArea.addEventListener('click', () => {
+      if (!running) {
+        startTest();
+      } else {
+        clicks++;
+        clicksEl.textContent = clicks;
+      }
+    });
+
+    restartBtn.addEventListener('click', resetTest);
+
+    function startTest() {
+      running = true;
+      clicks = 1;
+      timeLeft = 5;
+      clicksEl.textContent = clicks;
+      resultEl.textContent = '';
+      restartBtn.style.display = 'none';
+
+      timer = setInterval(() => {
+        timeLeft -= 0.1;
+        timerEl.textContent = timeLeft.toFixed(1);
+
+        if (timeLeft <= 0) {
+          clearInterval(timer);
+          finishTest();
+        }
+      }, 100);
+    }
+
+    function finishTest() {
+      running = false;
+      const cps = (clicks / 5).toFixed(2);
+      resultEl.innerHTML = `🔥 Tu as fait <b>${clicks}</b> clics en 5 secondes<br> soit <b>${cps}</b> clics/seconde !`;
+      restartBtn.style.display = 'inline-block';
+    }
+
+    function resetTest() {
+      clicks = 0;
+      timeLeft = 5;
+      clicksEl.textContent = '0';
+      timerEl.textContent = '5.0';
+      resultEl.textContent = '';
+      restartBtn.style.display = 'none';
+      running = false;
+    }
+  </script>
+
+</body>
+</html>

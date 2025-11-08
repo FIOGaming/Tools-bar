@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Convertisseur Universel</title>
+ <link rel="icon" type="image/webp" href="Tableau.webp">
+<style>
+:root{
+  --accent:#7c3aed;
+  --accent2:#06b6d4;
+  --bg:#0f172a;
+  --glass: rgba(255,255,255,0.08);
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+}
+
+html, body {
+  height:100%;
+  margin:0;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  background:
+    radial-gradient(circle at 25% 25%, rgba(124,58,237,0.15), transparent 50%),
+    radial-gradient(circle at 75% 75%, rgba(6,182,212,0.12), transparent 50%),
+    var(--bg);
+  color:#f3f4f6;
+  font-size:16px;
+  overflow:hidden;
+}
+
+/* Logo fixe */
+.logo {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 9999;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:6px;
+  border-radius:12px;
+  background: var(--glass);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 8px 30px rgba(2,6,23,0.6), 0 0 20px rgba(124,58,237,0.08);
+  cursor: pointer;
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+.logo img{
+  height: 56px;
+  width: auto;
+  display:block;
+  filter: drop-shadow(0 0 10px rgba(6,182,212,0.5));
+  transition: transform .3s ease, filter .3s ease;
+}
+.logo:hover img{
+  transform: scale(1.1) rotate(-3deg);
+  filter: drop-shadow(0 0 18px rgba(124,58,237,0.7));
+}
+
+h1 {
+  text-align:center;
+  margin-bottom:0.8rem;
+  color: var(--accent);
+  text-shadow: 0 0 12px var(--accent);
+  font-size:1.5rem;
+}
+
+.converter {
+  background: var(--glass);
+  backdrop-filter: blur(18px);
+  border-radius: 20px;
+  padding: 1.5rem;
+  width: 100%;
+  max-width: 440px;
+  box-shadow: 0 12px 40px rgba(0,0,0,0.8);
+  animation: fadeIn 1s ease forwards;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 85%;
+}
+
+@keyframes fadeIn {
+  from {opacity:0; transform: translateY(-25px);}
+  to {opacity:1; transform: translateY(0);}
+}
+
+label {
+  display:block;
+  margin-top:0.6rem;
+  font-weight:bold;
+  color:#fff;
+  text-shadow: 0 0 3px rgba(0,0,0,0.4);
+}
+
+select, input {
+  width:100%;
+  padding:0.45rem;
+  margin-top:0.25rem;
+  border-radius:12px;
+  border:none;
+  background: rgba(255,255,255,0.12);
+  color:#000;
+  font-size:1rem;
+  outline:none;
+  transition: all 0.25s ease;
+  box-shadow: inset 0 2px 8px rgba(0,0,0,0.25);
+}
+select:hover, input:hover {
+  background: rgba(255,255,255,0.2);
+}
+
+button {
+  margin-top:0.8rem;
+  width:100%;
+  padding:0.6rem;
+  border:none;
+  border-radius:16px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  color:#fff;
+  font-weight:bold;
+  font-size:1rem;
+  cursor:pointer;
+  box-shadow: 0 6px 15px rgba(0,0,0,0.5);
+  transition: all 0.3s ease;
+}
+button:hover {
+  transform: scale(1.05) translateY(-2px);
+  box-shadow: 0 8px 22px rgba(0,0,0,0.6);
+}
+
+.output {
+  margin-top:1rem;
+  padding:1rem;
+  background: rgba(255,255,255,0.15);
+  border-radius:16px;
+  text-align:center;
+  font-size:1.2rem;
+  color: var(--accent2);
+  font-weight:bold;
+  box-shadow: inset 0 2px 10px rgba(0,0,0,0.25);
+}
+</style>
+</head>
+<body>
+
+<!-- Logo cliquable -->
+<a href="./index.html" class="logo" id="logoLink">
+  <img src="./toolsbar.png" alt="Tools Bar">
+</a>
+
+<div class="converter">
+  <h1>Convertisseur Universel</h1>
+  <label for="category">Catégorie :</label>
+  <select id="category">
+    <option value="length">Longueur</option>
+    <option value="mass">Masse</option>
+    <option value="time">Temps</option>
+    <option value="area">Surface</option>
+    <option value="volume">Volume</option>
+    <option value="temperature">Température</option>
+    <option value="speed">Vitesse</option>
+    <option value="energy">Énergie</option>
+    <option value="force">Force</option>
+    <option value="pressure">Pression</option>
+    <option value="angle">Angle</option>
+    <option value="percentage">Pourcentage</option>
+    <option value="logarithm">Logarithme</option>
+  </select>
+
+  <label for="fromUnit">De :</label>
+  <select id="fromUnit"></select>
+
+  <label for="toUnit">Vers :</label>
+  <select id="toUnit"></select>
+
+  <label for="value">Valeur :</label>
+  <input type="number" id="value" placeholder="Entrez la valeur" />
+
+  <button onclick="convert()">Convertir</button>
+
+  <div class="output" id="result">Résultat : 0</div>
+</div>
+
+<script>
+const units = {
+  length: {"mm":0.001,"cm":0.01,"dm":0.1,"m":1,"dam":10,"hm":100,"km":1000},
+  mass: {"mg":0.001,"cg":0.01,"dg":0.1,"g":1,"dag":10,"hg":100,"kg":1000,"t":1000000},
+  time: {"ms":0.001,"cs":0.01,"s":1,"min":60,"h":3600,"day":86400},
+  area: {"mm²":0.000001,"cm²":0.0001,"dm²":0.01,"m²":1,"dam²":100,"hm²":10000,"km²":1000000},
+  volume: {"mL":0.001,"cl":0.01,"dl":0.1,"L":1,"dal":10,"hl":100,"kl":1000,"dm³":1,"m³":1000},
+  temperature: {"C":"C","F":"F","K":"K"},
+  speed: {"cm/s":0.01,"m/s":1,"km/h":0.277778},
+  energy: {"J":1,"kJ":1000,"cal":4.184,"kcal":4184},
+  force: {"N":1,"kN":1000,"kgf":9.80665},
+  pressure: {"Pa":1,"kPa":1000,"atm":101325,"bar":100000},
+  angle: {"grad":0.9,"°":1,"rad":57.2958},
+  percentage: {"decimal":0.01,"%":1},
+  logarithm: {"ln":1,"log10":Math.LOG10E}
+};
+
+const categorySelect = document.getElementById("category");
+const fromUnit = document.getElementById("fromUnit");
+const toUnit = document.getElementById("toUnit");
+const valueInput = document.getElementById("value");
+const resultDiv = document.getElementById("result");
+
+function populateUnits() {
+  const category = categorySelect.value;
+  fromUnit.innerHTML = "";
+  toUnit.innerHTML = "";
+  for(let unit in units[category]){
+    fromUnit.innerHTML += `<option value="${unit}">${unit}</option>`;
+    toUnit.innerHTML += `<option value="${unit}">${unit}</option>`;
+  }
+}
+
+categorySelect.addEventListener("change", populateUnits);
+populateUnits();
+
+function convert() {
+  const category = categorySelect.value;
+  const from = fromUnit.value;
+  const to = toUnit.value;
+  let val = parseFloat(valueInput.value);
+
+  if(isNaN(val)){
+    resultDiv.innerText = "Résultat : Entrée invalide";
+    return;
+  }
+
+  let res;
+  if(category === "temperature"){
+    if(from==="C"){ res = to==="F"? val*9/5+32 : to==="K"? val+273.15 : val; }
+    if(from==="F"){ res = to==="C"? (val-32)*5/9 : to==="K"? (val-32)*5/9+273.15 : val; }
+    if(from==="K"){ res = to==="C"? val-273.15 : to==="F"? (val-273.15)*9/5+32 : val; }
+  } else if(category === "logarithm") {
+    if(from==="ln" && to==="log10") res = val * Math.LOG10E;
+    else if(from==="log10" && to==="ln") res = val * Math.LN10;
+    else res = val;
+  } else {
+    res = val * (units[category][from]/units[category][to]);
+  }
+
+  // Limite à 2 chiffres et supprime les zéros inutiles
+  res = parseFloat(res.toFixed(2));
+  resultDiv.innerText = `Résultat : ${res} ${to}`;
+}
+</script>
+
+</body>
+</html>

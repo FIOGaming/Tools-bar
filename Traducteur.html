@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Traducteur Automatique</title>
+  <link rel="icon" type="image/jpg" href="Traduction.jpg">
+  <style>
+    :root {
+      --accent:#7c3aed;
+      --accent2:#06b6d4;
+      --bg:#0b1120;
+      --glass: rgba(255,255,255,0.05);
+      --logo-size: 64px;
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    }
+
+    html, body {
+      height:100%;
+      margin:0;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(124,58,237,0.15), transparent 60%),
+        radial-gradient(circle at 80% 80%, rgba(6,182,212,0.1), transparent 60%),
+        var(--bg);
+      color:#f3f4f6;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      overflow:hidden;
+    }
+
+    .logo {
+      position: fixed;
+      top: 18px;
+      left: 18px;
+      z-index: 9999;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:8px;
+      border-radius:12px;
+      background: var(--glass);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 6px 30px rgba(2,6,23,0.6), 0 0 18px rgba(124,58,237,0.06);
+      cursor: pointer;
+      transition: transform .18s ease, box-shadow .18s ease;
+    }
+
+    .logo img {
+      height: var(--logo-size);
+      width: auto;
+      display:block;
+      filter: drop-shadow(0 0 8px rgba(6,182,212,0.4));
+      transition: transform .2s ease, filter .2s ease;
+    }
+
+    .logo:hover img {
+      transform: scale(1.05);
+      filter: drop-shadow(0 0 14px rgba(124,58,237,0.6));
+    }
+
+    .container {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 1rem;
+      text-align: center;
+    }
+
+    .card {
+      background: var(--glass);
+      backdrop-filter: blur(12px);
+      padding: 2rem;
+      border-radius: 20px;
+      width: 90%;
+      max-width: 700px;
+      box-shadow: 0 6px 30px rgba(2,6,23,0.5);
+      position: relative;
+    }
+
+    .textarea-container {
+      position: relative;
+      width: 100%;
+    }
+
+    textarea {
+      width: 100%;
+      height: 120px;
+      border: none;
+      border-radius: 12px;
+      padding: 1rem;
+      font-size: 1rem;
+      background: rgba(255,255,255,0.08);
+      color: white;
+      resize: none;
+      outline: none;
+    }
+
+    /* select + search button (top-right) */
+    .select-wrapper {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    select.lang-select {
+      padding: 0.4rem 0.8rem;
+      border-radius: 8px;
+      border: none;
+      font-size: 0.9rem;
+      background: rgba(255,255,255,0.9);
+      color: black;
+      cursor: pointer;
+      appearance: none;
+    }
+
+    button.icon-btn {
+      background: rgba(255,255,255,0.9);
+      color: black;
+      border-radius: 8px;
+      border: none;
+      padding: 0.35rem 0.5rem;
+      cursor: pointer;
+      font-size: 0.95rem;
+    }
+
+    button {
+      margin-top: 1rem;
+      padding: 0.6rem 1rem;
+      border-radius: 8px;
+      border: none;
+      font-size: 1rem;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      color: white;
+      cursor: pointer;
+      transition: transform .2s ease;
+    }
+
+    button:hover { transform: scale(1.03); }
+
+    .output {
+      margin-top: 1rem;
+      background: rgba(255,255,255,0.08);
+      padding: 1rem;
+      border-radius: 12px;
+      min-height: 80px;
+      text-align: left;
+      position: relative;
+    }
+
+    #speakBtn {
+      position: absolute;
+      bottom: 8px;
+      right: 8px;
+      background: rgba(255,255,255,0.2);
+      color: white;
+      font-size: 1rem;
+      padding: 0.4rem 0.6rem;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+    }
+
+    #copyBtn {
+      position: absolute;
+      bottom: 8px;
+      right: 56px;
+      background: rgba(255,255,255,0.2);
+      color: white;
+      font-size: 1rem;
+      padding: 0.4rem 0.6rem;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+    }
+
+    /* Search dropdown (filter) */
+    .search-dropdown {
+      position: absolute;
+      z-index: 999;
+      width: 260px;
+      max-height: 260px;
+      overflow: auto;
+      background: rgba(255,255,255,0.95);
+      color: black;
+      border-radius: 10px;
+      box-shadow: 0 6px 30px rgba(2,6,23,0.6);
+      padding: 8px;
+    }
+
+    .search-dropdown input[type="search"] {
+      width: 100%;
+      padding: 8px;
+      font-size: 0.95rem;
+      border-radius: 8px;
+      border: 1px solid rgba(0,0,0,0.08);
+      box-sizing: border-box;
+    }
+
+    .lang-list {
+      margin-top: 8px;
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    .lang-list li {
+      padding: 8px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .lang-list li:hover {
+      background: rgba(0,0,0,0.06);
+    }
+
+    /* mobile tweaks */
+    @media (max-width: 480px) {
+      .search-dropdown { width: 200px; }
+      textarea { height: 140px; }
+    }
+  </style>
+</head>
+<body>
+
+  <a href="./index.html" class="logo" id="logoLink">
+    <img src="./toolsbar.png" alt="Tools Bar">
+  </a>
+
+  <div class="container">
+    <div class="card">
+      <h1>🌐 Bienvenue dans votre traducteur</h1>
+
+      <div class="textarea-container" id="fromContainer" style="margin-bottom: 12px;">
+        <textarea id="textInput" placeholder="Écris ton texte ici..."></textarea>
+
+        <div class="select-wrapper" style="right:8px;">
+          <select id="langFrom" class="lang-select" aria-label="Langue source"></select>
+          <button class="icon-btn" data-target="langFrom" title="Rechercher une langue">🔍</button>
+        </div>
+      </div>
+
+      <div class="textarea-container" style="margin-top:1rem;">
+        <textarea id="outputText" readonly>La traduction apparaîtra ici...</textarea>
+
+        <div class="select-wrapper" style="right:8px;">
+          <select id="langTo" class="lang-select" aria-label="Langue cible"></select>
+          <button class="icon-btn" data-target="langTo" title="Rechercher une langue">🔍</button>
+        </div>
+
+        <button id="speakBtn" title="Lire à voix haute">🔊</button>
+        <button id="copyBtn" title="Copier la traduction">📋</button>
+      </div>
+
+      <!-- translate action -->
+      <button id="translateBtn">Traduire</button>
+
+      <!-- shared search dropdown (hidden by default) -->
+      <div id="searchDropdown" class="search-dropdown" style="display:none;">
+        <input type="search" id="searchInput" placeholder="🔍 Rechercher une langue..." />
+        <ul id="langList" class="lang-list"></ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Elements
+    const translateBtn = document.getElementById('translateBtn');
+    const speakBtn = document.getElementById('speakBtn');
+    const copyBtn = document.getElementById('copyBtn');
+    const textInput = document.getElementById('textInput');
+    const outputText = document.getElementById('outputText');
+    const langFrom = document.getElementById('langFrom');
+    const langTo = document.getElementById('langTo');
+
+    const searchDropdown = document.getElementById('searchDropdown');
+    const searchInput = document.getElementById('searchInput');
+    const langList = document.getElementById('langList');
+
+    // Languages (expanded list + labels)
+    const languages = {
+      "auto": "Détection automatique",
+      "af": "Afrikaans",
+      "sq": "Albanais",
+      "am": "Amharique",
+      "ar": "Arabe",
+      "hy": "Arménien",
+      "az": "Azéri",
+      "eu": "Basque",
+      "be": "Biélorusse",
+      "bn": "Bengali",
+      "bs": "Bosniaque",
+      "bg": "Bulgare",
+      "ca": "Catalan",
+      "ceb": "Cebuano",
+      "zh": "Chinois simplifié",
+      "zh-TW": "Chinois traditionnel",
+      "hr": "Croate",
+      "cs": "Tchèque",
+      "da": "Danois",
+      "nl": "Néerlandais",
+      "en": "Anglais",
+      "eo": "Espéranto",
+      "et": "Estonien",
+      "fi": "Finnois",
+      "fr": "Français",
+      "gl": "Galicien",
+      "ka": "Géorgien",
+      "de": "Allemand",
+      "el": "Grec",
+      "gu": "Gujarati",
+      "ht": "Haïtien",
+      "ha": "Haoussa",
+      "he": "Hébreu",
+      "hi": "Hindi",
+      "hmn": "Hmong",
+      "hu": "Hongrois",
+      "is": "Islandais",
+      "id": "Indonésien",
+      "ga": "Irlandais",
+      "it": "Italien",
+      "ja": "Japonais",
+      "jw": "Javanais",
+      "kn": "Kannada",
+      "kk": "Kazakh",
+      "km": "Khmer",
+      "ko": "Coréen",
+      "ku": "Kurmanji (kurde)",
+      "ky": "Kirghize",
+      "lo": "Laotien",
+      "la": "Latin",
+      "lv": "Letton",
+      "lt": "Lituanien",
+      "lb": "Luxembourgeois",
+      "mk": "Macédonien",
+      "ms": "Malais",
+      "ml": "Malayalam",
+      "mt": "Maltais",
+      "mi": "Maori",
+      "mr": "Marathi",
+      "mn": "Mongol",
+      "my": "Birman",
+      "ne": "Népali",
+      "no": "Norvégien",
+      "ps": "Pachto",
+      "fa": "Persan",
+      "pl": "Polonais",
+      "pt": "Portugais",
+      "pa": "Pendjabi",
+      "ro": "Roumain",
+      "ru": "Russe",
+      "sr": "Serbe",
+      "si": "Cingalais",
+      "sk": "Slovaque",
+      "sl": "Slovène",
+      "so": "Somali",
+      "es": "Espagnol",
+      "su": "Soundanais",
+      "sw": "Swahili",
+      "sv": "Suédois",
+      "tl": "Filipino",
+      "ta": "Tamoul",
+      "te": "Télougou",
+      "th": "Thaï",
+      "tr": "Turc",
+      "uk": "Ukrainien",
+      "ur": "Ourdou",
+      "uz": "Ouzbek",
+      "vi": "Vietnamien",
+      "cy": "Gallois",
+      "xh": "Xhosa",
+      "yi": "Yiddish",
+      "yo": "Yoruba",
+      "zu": "Zoulou"
+    };
+
+    // Populate selects with core commonly used languages placed early for convenience
+    function populateLanguages() {
+      // create an ordered list of priority codes we want at the top
+      const priority = ["auto","fr","en","es","de","it","pt","nl","ru","ja","ko","zh","ar","tr","pl","hi"];
+      const used = new Set();
+
+      const appendOption = (select, value, label) => {
+        const option = document.createElement('option');
+        option.value = value;
+        option.textContent = label;
+        select.appendChild(option);
+      };
+
+      // first add priority ones
+      for (const code of priority) {
+        if (languages[code]) {
+          appendOption(langFrom, code, languages[code]);
+          appendOption(langTo, code, languages[code]);
+          used.add(code);
+        }
+      }
+
+      // then all others alphabetically by label
+      const rest = Object.keys(languages).filter(c => !used.has(c))
+        .sort((a,b) => languages[a].localeCompare(languages[b], 'fr'));
+      for (const code of rest) {
+        appendOption(langFrom, code, languages[code]);
+        appendOption(langTo, code, languages[code]);
+      }
+
+      // defaults
+      langFrom.value = "fr";
+      langTo.value = "en";
+    }
+
+    populateLanguages();
+
+    /***********************
+     * SEARCH DROPDOWN LOGIC
+     * - The dropdown is shared and positioned under the clicked "search" button.
+     * - It filters and lets user click a language to set the corresponding select's value.
+     ***********************/
+    let activeTargetSelect = null;
+
+    // open dropdown under a given button (targetSelect is the select element to update)
+    function openSearchDropdown(targetSelect, button) {
+      activeTargetSelect = targetSelect;
+      // position dropdown near the button (absolute relative to document)
+      const rect = button.getBoundingClientRect();
+      const docRect = document.documentElement.getBoundingClientRect();
+      // compute left and top (avoid overflow)
+      let left = rect.left;
+      let top = rect.bottom + window.scrollY + 6;
+
+      // adjust if dropdown would be off-screen to the right
+      const dropdownWidth = 260;
+      if (left + dropdownWidth > window.innerWidth - 12) {
+        left = window.innerWidth - dropdownWidth - 12;
+      }
+      searchDropdown.style.left = `${left}px`;
+      searchDropdown.style.top = `${top}px`;
+      searchDropdown.style.display = 'block';
+      searchInput.value = '';
+      renderLanguageList(''); // full list
+      searchInput.focus();
+    }
+
+    // render list filtered by query
+    function renderLanguageList(query) {
+      const q = query.trim().toLowerCase();
+      langList.innerHTML = '';
+      // show priority languages first (same as populate order)
+      const priority = ["auto","fr","en","es","de","it","pt","nl","ru","ja","ko","zh","ar","tr","pl","hi"];
+      // build combined list: priority first, then rest
+      const seen = new Set();
+      const addIfMatch = (code) => {
+        const label = languages[code];
+        if (!label) return;
+        if (q === '' || label.toLowerCase().includes(q) || code.toLowerCase().includes(q)) {
+          const li = document.createElement('li');
+          li.dataset.code = code;
+          li.textContent = `${label} (${code})`;
+          li.addEventListener('click', () => {
+            if (!activeTargetSelect) return;
+            activeTargetSelect.value = code;
+            // If user set "auto" in target, prevent using it as target for speech etc.
+            closeSearchDropdown();
+          });
+          langList.appendChild(li);
+        }
+        seen.add(code);
+      };
+
+      for (const c of priority) addIfMatch(c);
+      // rest sorted by label
+      const rest = Object.keys(languages).filter(c => !seen.has(c))
+        .sort((a,b) => languages[a].localeCompare(languages[b], 'fr'));
+      for (const c of rest) addIfMatch(c);
+    }
+
+    function closeSearchDropdown() {
+      searchDropdown.style.display = 'none';
+      activeTargetSelect = null;
+    }
+
+    // attach click handlers to search buttons (they have data-target attr)
+    document.querySelectorAll('.icon-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const targetId = btn.dataset.target;
+        const selectEl = document.getElementById(targetId);
+        if (!selectEl) return;
+        // open dropdown positioned under button
+        openSearchDropdown(selectEl, btn);
+      });
+    });
+
+    // when typing in search
+    searchInput.addEventListener('input', (e) => {
+      renderLanguageList(e.target.value);
+    });
+
+    // close clicking outside
+    document.addEventListener('click', (e) => {
+      if (!searchDropdown.contains(e.target) && !e.target.classList.contains('icon-btn')) {
+        closeSearchDropdown();
+      }
+    });
+
+    // escape key closes
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeSearchDropdown();
+    });
+
+    /***********************
+     * TRANSLATION (MyMemory)
+     * - We will attempt to use MyMemory as before; "auto" detection is supported by leaving source empty or "auto"
+     * - For "auto" use "auto|xx" in langpair; MyMemory may not support "auto" always — we keep as given.
+     ***********************/
+    translateBtn.addEventListener('click', async () => {
+      const text = textInput.value.trim();
+      if (!text) {
+        outputText.value = "⚠️ Veuillez entrer un texte à traduire.";
+        return;
+      }
+
+      outputText.value = "⏳ Traduction en cours...";
+
+      try {
+        // MyMemory expects langpair like "fr|en". If source is "auto", use "auto|xx"
+        const src = langFrom.value;
+        const tgt = langTo.value;
+        // Build url. If src is "auto", some services use "auto", but MyMemory may not support; we still pass it.
+        const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${encodeURIComponent(src+'|'+tgt)}`;
+        const response = await fetch(url);
+        const data = await response.json();
+        // prefer responseData.translatedText, otherwise check matches
+        let translation = "";
+        if (data && data.responseData && data.responseData.translatedText) translation = data.responseData.translatedText;
+        else if (data && data.matches && data.matches.length) translation = data.matches[0].translation || "";
+        outputText.value = translation || "Erreur : traduction introuvable.";
+      } catch (error) {
+        console.error(error);
+        outputText.value = "❌ Erreur lors de la traduction.";
+      }
+    });
+
+    /***********************
+     * SPEECH
+     ***********************/
+    speakBtn.addEventListener('click', () => {
+      const text = outputText.value;
+      if (!text || text.startsWith("⏳") || text.startsWith("⚠️") || text.startsWith("❌")) return;
+      // Use speechSynthesis; map some language codes to ones recognized by SpeechSynthesis
+      let langCode = langTo.value;
+      // speech synthesis often expects 'zh-CN' for simplified chinese; map a few common ones:
+      if (langCode === 'zh') langCode = 'zh-CN';
+      if (langCode === 'pt') langCode = 'pt-PT';
+      if (langCode === 'auto') langCode = 'fr'; // fallback
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = langCode;
+      speechSynthesis.cancel(); // stop others
+      speechSynthesis.speak(utterance);
+    });
+
+    /***********************
+     * COPY
+     ***********************/
+    copyBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(outputText.value);
+        copyBtn.textContent = "✅";
+        setTimeout(() => { copyBtn.textContent = "📋"; }, 1000);
+      } catch (e) {
+        copyBtn.textContent = "❌";
+        setTimeout(() => { copyBtn.textContent = "📋"; }, 1000);
+      }
+    });
+
+    /***********************
+     * SMALL UX: swap languages on double-click (like Google Translate)
+     ***********************/
+    // optional extra: double-click on output to swap languages + move output to input
+    outputText.addEventListener('dblclick', () => {
+      // only swap if output has actual translation
+      if (!outputText.value || outputText.value.startsWith("⚠️") || outputText.value.startsWith("⏳") || outputText.value.startsWith("❌")) return;
+      const prevInput = textInput.value;
+      textInput.value = outputText.value;
+      outputText.value = prevInput || "La traduction apparaîtra ici...";
+      // swap selects
+      const tmp = langFrom.value;
+      langFrom.value = langTo.value;
+      langTo.value = tmp;
+    });
+
+    /***********************
+     * Ensure selects remain functional after choices via search.
+     * No further code required: changing select.value updates value.
+     ***********************/
+
+    // Accessibility: pressing Enter in searchInput selects first matching item
+    searchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        const first = langList.querySelector('li');
+        if (first) {
+          first.click();
+          e.preventDefault();
+        }
+      }
+    });
+
+    // Prevent the native select's dropdown from interfering when user wants to use our search:
+    // We keep native select for quick pick, and the search button for advanced search.
+    // Clicking the select itself will still open the native dropdown (which is fine).
+  </script>
+
+</body>
+</html>
